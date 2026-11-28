@@ -1,7 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {getFirestore,doc,onSnapshot,runTransaction,getDocFromServer} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-const app=initializeApp({apiKey:'AIzaSyCaJFBcoCJAXOzNBceetQ57pVLP1XA0uH0',authDomain:'success365-550fc.firebaseapp.com',projectId:'success365-550fc',storageBucket:'success365-550fc.firebasestorage.app',messagingSenderId:'667973186617',appId:'1:667973186617:web:b0c73f82bda137c9a949e8'});
+const app=initializeApp({apiKey:'AIzaSyCaJFBcoCJAXOzNBceetQ57pVLP1XAOuH0',authDomain:'success365-550fc.firebaseapp.com',projectId:'success365-550fc',storageBucket:'success365-550fc.firebasestorage.app',messagingSenderId:'667973186617',appId:'1:667973186617:web:b0c73f82bda137c9a949e8'});
 const auth=getAuth(app), db=getFirestore(app);
 let user=null, ref=null, unsub=null, meta=null, timer=null, busy=false, conflictRemote=null, generation=0, ready=false;
 const status=t=>$('cloudStatus').textContent=t;
