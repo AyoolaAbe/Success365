@@ -8,18 +8,18 @@ const status=t=>$('cloudStatus').textContent=t;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const fresh=()=>({template:clone(initial),days:{}});
-const valid=x=>x&&Array.isArray(x.template)&&x.template.every(validTask)&&x.days&&typeof x.days==='object'&&Object.values(x.days).every(d=>d&&Array.isArray(d.tasks)&&d.tasks.every(validTask)&&typeof d.reflection==='string');
+const valid=x=>x&&validGoals(x)&&Array.isArray(x.template)&&x.template.every(validTask)&&x.days&&typeof x.days==='object'&&Object.values(x.days).every(d=>d&&Array.isArray(d.tasks)&&d.tasks.every(validTask)&&typeof d.reflection==='string');
 const persist=()=>{localStorage.setItem(activeKey,JSON.stringify(state));localStorage.setItem(activeKey+'-meta',JSON.stringify(meta))};
 function showConflict(remote){conflictRemote=remote;$('conflict').hidden=false;status('Sync paused · conflicting changes. Both versions are preserved until you choose.');}
 function schedule(){if(!user||!ready||conflictRemote)return;clearTimeout(timer);timer=setTimeout(sync,900);}
-function adopt(remote){let x=JSON.parse(remote.payload);if(!valid(x))throw Error('Invalid cloud record');state=x;meta={rev:remote.rev,dirty:false};persist();if($('editor').open)$('editor').close();render();}
+function adopt(remote){let x=JSON.parse(remote.payload);if(!valid(x))throw Error('Invalid cloud record');state=x;meta={rev:remote.rev,dirty:false};persist();if($('editor').open)$('editor').close();if($('goalEditor').open)$('goalEditor').close();render();}
 async function sync(){if(!user||!ready||busy||conflictRemote)return; if(!navigator.onLine){status('Offline · changes saved on this device');return;}if(!meta.dirty){const g=generation;try{const d=await getDocFromServer(ref);if(g!==generation||meta.dirty)return;if(d.exists()&&d.data().rev!==meta.rev)adopt(d.data());status('Up to date · '+user.email);}catch(e){if(g===generation)status('Cloud unavailable · '+e.message);}return;}
  const g=generation,r=ref, snapshot=JSON.stringify(state), base=meta.rev;busy=true;status('Synchronizing…');
  try{if(new TextEncoder().encode(snapshot).length>850000)throw Error('Cloud record size limit approaching. Export a backup.');const outcome=await runTransaction(db,async tx=>{const d=await tx.get(r), remote=d.exists()?d.data():{rev:0,payload:null};if(remote.rev!==base){if(remote.payload===snapshot)return {rev:remote.rev};return {conflict:remote};}tx.set(r,{rev:base+1,payload:snapshot});return {rev:base+1};});if(g!==generation)return;if(outcome.conflict){showConflict(outcome.conflict);return;}meta.rev=outcome.rev;meta.dirty=JSON.stringify(state)!==snapshot;persist();status(meta.dirty?'Changes pending':'Up to date · '+user.email);
  }catch(e){if(g===generation)status('Sync pending · '+e.message);}finally{if(g===generation){busy=false;if(meta.dirty&&!conflictRemote&&navigator.onLine&&$('cloudStatus').textContent==='Changes pending')schedule();}}
 }
 async function connect(u){const g=++generation;clearTimeout(timer);unsub?.();unsub=null;busy=false;ready=false;conflictRemote=null;$('conflict').hidden=true;cloudSave=null;user=u;ref=null;
- if($('editor').open)$('editor').close();if(!u){activeKey=key;state=read(key,fresh());render();$('cloudOpen').hidden=false;$('cloudActions').hidden=true;status('Local mode · sign in to synchronize');return;}
+ if($('editor').open)$('editor').close();if($('goalEditor').open)$('goalEditor').close();if(!u){activeKey=key;state=read(key,fresh());render();$('cloudOpen').hidden=false;$('cloudActions').hidden=true;status('Local mode · sign in to synchronize');return;}
  activeKey=key+'-'+u.uid;let cached=read(activeKey,null);state=valid(cached)?cached:fresh();meta=read(activeKey+'-meta',{rev:0,dirty:false});ref=doc(db,'users',u.uid,'sync','state');$('cloudOpen').hidden=true;$('cloudActions').hidden=false;status('Connecting · '+u.email);render();
  cloudSave=()=>{meta.dirty=true;persist();status('Saved on this device · sync pending');schedule()};
  try{const snap=await getDocFromServer(ref);if(g!==generation)return;const remote=snap.exists()?snap.data():null;
